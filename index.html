@@ -1,0 +1,659 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Gomenasai, Jal...</title>
+
+    <!-- =====================================================
+       GOOGLE FONTS — Japanese Pop-Culture Aesthetic
+       ===================================================== -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700;900&family=Kosugi+Maru&display=swap"
+      rel="stylesheet"
+    />
+
+    <style>
+      /* =====================================================
+       CSS CUSTOM PROPERTIES
+       ===================================================== */
+      :root {
+        --bg-manga: #fffdf2;
+        --ink-black: #1a1a1a;
+        --accent-red: #e63946;
+        --accent-pink: #ff8fab;
+        --shadow-hard: 8px 8px 0px var(--ink-black);
+        --shadow-med: 5px 5px 0px var(--ink-black);
+        --border-thick: 4px solid var(--ink-black);
+        --font-main: "M PLUS Rounded 1c", "Kosugi Maru", cursive;
+      }
+
+      /* =====================================================
+       RESET & BASE
+       ===================================================== */
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        font-family: var(--font-main);
+        background-color: var(--bg-manga);
+        cursor: pointer;
+        user-select: none;
+      }
+
+      /* =====================================================
+       MANGA BACKGROUND — halftone dots + speed lines
+       ===================================================== */
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+        background-image:
+        /* Speed lines: thin vertical stripes */
+          repeating-linear-gradient(
+            90deg,
+            transparent 0px,
+            transparent 38px,
+            rgba(0, 0, 0, 0.035) 38px,
+            rgba(0, 0, 0, 0.035) 40px
+          ),
+          /* Halftone dot pattern */
+          radial-gradient(circle, rgba(0, 0, 0, 0.12) 1px, transparent 1px);
+        background-size:
+          40px 40px,
+          18px 18px;
+        pointer-events: none;
+      }
+
+      /* =====================================================
+       DECORATIVE JAPANESE TEXT — background watermark
+       ===================================================== */
+      .bg-kanji-left,
+      .bg-kanji-right {
+        position: fixed;
+        font-size: clamp(2.5rem, 6vw, 5rem);
+        font-weight: 900;
+        writing-mode: vertical-rl;
+        letter-spacing: 0.2em;
+        color: rgba(230, 57, 70, 0.07);
+        pointer-events: none;
+        z-index: 1;
+        line-height: 1.2;
+      }
+      .bg-kanji-left {
+        left: 1.5vw;
+        top: 10%;
+      }
+      .bg-kanji-right {
+        right: 1.5vw;
+        top: 10%;
+        color: rgba(26, 26, 26, 0.06);
+      }
+
+      /* =====================================================
+       MAIN WRAPPER — absolute centre
+       ===================================================== */
+      .scene {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: clamp(14px, 3vh, 28px);
+        z-index: 10;
+        padding: 16px;
+      }
+
+      /* =====================================================
+       MANGA PANEL — comic border container
+       ===================================================== */
+      .manga-panel {
+        position: relative;
+        background: #fff;
+        border: var(--border-thick);
+        box-shadow: var(--shadow-hard);
+        border-radius: 4px;
+        padding: clamp(16px, 4vw, 32px);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 20px;
+        max-width: min(420px, 92vw);
+        width: 100%;
+        transition:
+          transform 0.2s ease,
+          box-shadow 0.2s ease;
+      }
+
+      /* Panel corner accent marks (manga style) */
+      .manga-panel::before,
+      .manga-panel::after {
+        content: "";
+        position: absolute;
+        width: 18px;
+        height: 18px;
+        border-color: var(--ink-black);
+        border-style: solid;
+      }
+      .manga-panel::before {
+        top: -6px;
+        left: -6px;
+        border-width: 4px 0 0 4px;
+      }
+      .manga-panel::after {
+        bottom: -6px;
+        right: -6px;
+        border-width: 0 4px 4px 0;
+      }
+
+      /* Active press effect */
+      body:active .manga-panel {
+        transform: translate(4px, 4px);
+        box-shadow: 4px 4px 0px var(--ink-black);
+      }
+
+      /* =====================================================
+       CHARACTER IMAGE
+       ===================================================== */
+      .character-wrap {
+        position: relative;
+        width: clamp(160px, 40vw, 240px);
+        height: clamp(160px, 40vw, 240px);
+      }
+
+      .char-img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        border-radius: 2px;
+        transition:
+          opacity 0.25s cubic-bezier(0.34, 1.56, 0.64, 1),
+          transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+      }
+
+      /* Standing image */
+      #img-normal {
+        opacity: 1;
+        transform: scale(1) translateY(0px);
+      }
+      /* Dogeza image — hidden by default */
+      #img-sujud {
+        opacity: 0;
+        transform: scale(0.85) translateY(10px);
+      }
+
+      /* When sujud state is active */
+      .scene.is-sujud #img-normal {
+        opacity: 0;
+        transform: scale(1.05) translateY(-6px);
+      }
+      .scene.is-sujud #img-sujud {
+        opacity: 1;
+        transform: scale(1) translateY(0px);
+      }
+
+      /* Shake / impact animation on click */
+      @keyframes manga-impact {
+        0% {
+          transform: scale(1) rotate(0deg);
+        }
+        20% {
+          transform: scale(1.08) rotate(-2deg);
+        }
+        40% {
+          transform: scale(0.96) rotate(1.5deg);
+        }
+        60% {
+          transform: scale(1.04) rotate(-1deg);
+        }
+        80% {
+          transform: scale(0.98) rotate(0.5deg);
+        }
+        100% {
+          transform: scale(1) rotate(0deg);
+        }
+      }
+      .character-wrap.impact {
+        animation: manga-impact 0.45s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+      }
+
+      /* =====================================================
+       SPEECH BUBBLE — comic balloon
+       ===================================================== */
+      .speech-bubble {
+        position: relative;
+        background: #fff;
+        border: var(--border-thick);
+        box-shadow: var(--shadow-med);
+        border-radius: 14px;
+        padding: 12px 20px;
+        text-align: center;
+        width: 100%;
+      }
+
+      /* Bubble tail pointing down-left */
+      .speech-bubble::after {
+        content: "";
+        position: absolute;
+        bottom: -18px;
+        left: 28px;
+        width: 0;
+        height: 0;
+        border-left: 14px solid transparent;
+        border-right: 6px solid transparent;
+        border-top: 18px solid var(--ink-black);
+        filter: drop-shadow(2px 2px 0 var(--ink-black));
+      }
+      .speech-bubble::before {
+        content: "";
+        position: absolute;
+        bottom: -13px;
+        left: 30px;
+        width: 0;
+        height: 0;
+        border-left: 11px solid transparent;
+        border-right: 5px solid transparent;
+        border-top: 14px solid #fff;
+        z-index: 1;
+      }
+
+      .bubble-text {
+        font-size: clamp(1.05rem, 4vw, 1.35rem);
+        font-weight: 700;
+        color: var(--ink-black);
+        line-height: 1.4;
+        letter-spacing: 0.01em;
+      }
+
+      .bubble-text .name-highlight {
+        color: var(--accent-red);
+        font-weight: 900;
+      }
+
+      /* =====================================================
+       CLICK HINT — sub-label
+       ===================================================== */
+      .click-hint {
+        font-size: clamp(0.65rem, 2.5vw, 0.8rem);
+        color: rgba(26, 26, 26, 0.45);
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .click-hint::before,
+      .click-hint::after {
+        content: "✦";
+        font-size: 0.6em;
+        color: var(--accent-pink);
+      }
+
+      /* =====================================================
+       SFX POPUP — "ごめん！" burst text
+       ===================================================== */
+      .sfx-burst {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%) scale(0);
+        font-size: clamp(2rem, 10vw, 4rem);
+        font-weight: 900;
+        color: var(--accent-red);
+        text-shadow:
+          3px 3px 0 var(--ink-black),
+          -1px -1px 0 var(--ink-black),
+          1px -1px 0 var(--ink-black),
+          -1px 1px 0 var(--ink-black);
+        pointer-events: none;
+        z-index: 100;
+        white-space: nowrap;
+        letter-spacing: 0.05em;
+        opacity: 0;
+        transition: none;
+      }
+
+      @keyframes sfx-pop {
+        0% {
+          transform: translate(-50%, -80%) scale(0) rotate(-8deg);
+          opacity: 0;
+        }
+        30% {
+          transform: translate(-50%, -80%) scale(1.25) rotate(4deg);
+          opacity: 1;
+        }
+        55% {
+          transform: translate(-50%, -80%) scale(0.95) rotate(-2deg);
+          opacity: 1;
+        }
+        75% {
+          transform: translate(-50%, -80%) scale(1.05) rotate(1deg);
+          opacity: 1;
+        }
+        88% {
+          opacity: 1;
+        }
+        100% {
+          transform: translate(-50%, -80%) scale(1) rotate(0deg);
+          opacity: 0;
+        }
+      }
+      .sfx-burst.pop {
+        animation: sfx-pop 1.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      }
+
+      /* =====================================================
+       SPEED LINES FLASH (on click)
+       ===================================================== */
+      .flash-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 5;
+        pointer-events: none;
+        background: repeating-conic-gradient(
+          rgba(255, 255, 255, 0.55) 0deg 2deg,
+          transparent 2deg 10deg
+        );
+        background-position: center;
+        opacity: 0;
+        transition: opacity 0.05s;
+      }
+      .flash-overlay.flash {
+        opacity: 1;
+        animation: flash-out 0.4s ease-out forwards;
+      }
+      @keyframes flash-out {
+        0% {
+          opacity: 0.7;
+        }
+        30% {
+          opacity: 0.3;
+        }
+        100% {
+          opacity: 0;
+        }
+      }
+
+      /* =====================================================
+       STARS / SPARKLES
+       ===================================================== */
+      .sparkle-container {
+        position: fixed;
+        inset: 0;
+        z-index: 50;
+        pointer-events: none;
+        overflow: hidden;
+      }
+      .sparkle {
+        position: absolute;
+        font-size: 1.4rem;
+        opacity: 0;
+        pointer-events: none;
+        animation: sparkle-fly 0.9s ease-out forwards;
+      }
+      @keyframes sparkle-fly {
+        0% {
+          opacity: 1;
+          transform: translate(0, 0) scale(1) rotate(0deg);
+        }
+        100% {
+          opacity: 0;
+          transform: translate(var(--dx), var(--dy)) scale(0.3)
+            rotate(var(--dr));
+        }
+      }
+
+      /* =====================================================
+       RESPONSIVE TWEAKS
+       ===================================================== */
+      @media (max-height: 600px) {
+        .speech-bubble {
+          padding: 8px 14px;
+        }
+        .character-wrap {
+          width: 120px;
+          height: 120px;
+        }
+        .scene {
+          gap: 10px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- =====================================================
+       BACKGROUND DECORATIONS
+       ===================================================== -->
+    <div class="bg-kanji-left" aria-hidden="true">ごめんなさい！</div>
+    <div class="bg-kanji-right" aria-hidden="true">許してね…</div>
+
+    <!-- Speed lines flash overlay on click -->
+    <div class="flash-overlay" id="flashOverlay"></div>
+
+    <!-- Sparkle container -->
+    <div class="sparkle-container" id="sparkleContainer"></div>
+
+    <!-- SFX burst text -->
+    <div class="sfx-burst" id="sfxBurst">ごめん！💦</div>
+
+    <!-- =====================================================
+       MAIN SCENE
+       ===================================================== -->
+    <main class="scene" id="scene">
+      <div class="manga-panel">
+        <!-- Speech Bubble -->
+        <div class="speech-bubble">
+          <p class="bubble-text">
+            Maafin aku ya,&nbsp;<span class="name-highlight">Jal</span
+            >...&nbsp;🥺
+          </p>
+        </div>
+
+        <!-- Character Images -->
+        <div class="character-wrap" id="characterWrap">
+          <!-- ================================================
+             🖼️  GANTI GAMBAR DI SINI!
+             ================================================
+             img-normal : karakter berdiri / pose normal
+             img-sujud  : karakter sedang dogeza / sujud
+             Ganti nilai `src` dengan path file gambar kamu.
+             Contoh: src="gambar-normal.png"
+             ================================================ -->
+          <img
+            id="img-normal"
+            class="char-img"
+            src="berdiri.png"
+            alt="Karakter berdiri"
+            draggable="false"
+            onerror="
+              this.src =
+                'https://placehold.co/240x240/fff/1a1a1a?text=( ͡° ͜ʖ ͡°)%0ANormal&font=monospace'
+            "
+          />
+          <img
+            id="img-sujud"
+            class="char-img"
+            src="Sujudi.png"
+            alt="Karakter sujud / dogeza"
+            draggable="false"
+            onerror="
+              this.src =
+                'https://placehold.co/240x240/fff/E63946?text=＿(._.)＿%0ADogeza&font=monospace'
+            "
+          />
+        </div>
+        <!-- END character images -->
+
+        <!-- Click hint -->
+        <p class="click-hint">Klik di mana saja</p>
+      </div>
+      <!-- END .manga-panel -->
+    </main>
+
+    <!-- ================================================
+       🔊  GANTI AUDIO DI SINI!
+       ================================================
+       Ganti `src` dengan path file audio kamu.
+       Contoh: src="suara-gomenasai.mp3"
+       ================================================ -->
+    <audio id="audioGomen" preload="auto">
+      <source src="gomenasai.mp3" type="audio/mpeg" />
+    </audio>
+
+    <!-- =====================================================
+       JAVASCRIPT
+       ===================================================== -->
+    <script>
+      /* ── DOM REFERENCES ───────────────────────────────── */
+      const scene = document.getElementById("scene");
+      const characterWrap = document.getElementById("characterWrap");
+      const audioGomen = document.getElementById("audioGomen");
+      const flashOverlay = document.getElementById("flashOverlay");
+      const sfxBurst = document.getElementById("sfxBurst");
+      const sparkleContainer = document.getElementById("sparkleContainer");
+
+      /* ── STATE ─────────────────────────────────────────── */
+      let resetTimer = null; // holds the setTimeout reference
+      const SUJUD_DURATION = 1400; // ms before reverting to standing
+
+      /* ── SPARKLE EMOJIS pool ───────────────────────────── */
+      const SPARKLES = ["✨", "💫", "⭐", "🌟", "💥", "💦", "❤️", "🙏"];
+
+      /* ── HELPERS ──────────────────────────────────────── */
+      function spawnSparkles(count = 6) {
+        for (let i = 0; i < count; i++) {
+          const el = document.createElement("span");
+          el.className = "sparkle";
+          el.textContent =
+            SPARKLES[Math.floor(Math.random() * SPARKLES.length)];
+
+          /* Random position around the centre of the screen */
+          const cx = window.innerWidth / 2;
+          const cy = window.innerHeight / 2;
+          const startX = cx + (Math.random() - 0.5) * 200;
+          const startY = cy + (Math.random() - 0.5) * 120;
+          const dx = (Math.random() - 0.5) * 240 + "px";
+          const dy = -(Math.random() * 180 + 60) + "px";
+          const dr = (Math.random() - 0.5) * 180 + "deg";
+
+          el.style.cssText = `left:${startX}px; top:${startY}px;
+          --dx:${dx}; --dy:${dy}; --dr:${dr};
+          animation-delay:${Math.random() * 0.15}s;`;
+
+          sparkleContainer.appendChild(el);
+          el.addEventListener("animationend", () => el.remove(), {
+            once: true,
+          });
+        }
+      }
+
+      function triggerFlash() {
+        flashOverlay.classList.remove("flash");
+        void flashOverlay.offsetWidth; // reflow
+        flashOverlay.classList.add("flash");
+        flashOverlay.addEventListener(
+          "animationend",
+          () => {
+            flashOverlay.classList.remove("flash");
+          },
+          { once: true },
+        );
+      }
+
+      function triggerSFX() {
+        sfxBurst.classList.remove("pop");
+        void sfxBurst.offsetWidth;
+        sfxBurst.classList.add("pop");
+        sfxBurst.addEventListener(
+          "animationend",
+          () => {
+            sfxBurst.classList.remove("pop");
+          },
+          { once: true },
+        );
+      }
+
+      function triggerImpact() {
+        characterWrap.classList.remove("impact");
+        void characterWrap.offsetWidth;
+        characterWrap.classList.add("impact");
+        characterWrap.addEventListener(
+          "animationend",
+          () => {
+            characterWrap.classList.remove("impact");
+          },
+          { once: true },
+        );
+      }
+
+      /* ── PLAY AUDIO (spammable) ──────────────────────── */
+      function playGomen() {
+        try {
+          audioGomen.pause();
+          audioGomen.currentTime = 0; // ← restart even if playing (spam-safe)
+          audioGomen.play().catch(() => {
+            /* Autoplay policy blocked – silently ignored */
+          });
+        } catch (e) {
+          /* ignore audio errors */
+        }
+      }
+
+      /* ── CORE CLICK HANDLER ──────────────────────────── */
+      function handleClick() {
+        /* 1. Cancel any pending reset (handle rapid clicks) */
+        if (resetTimer) {
+          clearTimeout(resetTimer);
+          resetTimer = null;
+        }
+
+        /* 2. Visual effects */
+        triggerFlash();
+        triggerSFX();
+        triggerImpact();
+        spawnSparkles(8);
+
+        /* 3. Play audio (restartable) */
+        playGomen();
+
+        /* 4. Switch to sujud pose */
+        scene.classList.add("is-sujud");
+
+        /* 5. Auto-revert after SUJUD_DURATION ms */
+        resetTimer = setTimeout(() => {
+          scene.classList.remove("is-sujud");
+          resetTimer = null;
+        }, SUJUD_DURATION);
+      }
+
+      /* ── ATTACH EVENT ────────────────────────────────── */
+      document.addEventListener("click", handleClick);
+
+      /* Touch support (prevents ghost click delay on mobile) */
+      document.addEventListener(
+        "touchstart",
+        (e) => {
+          e.preventDefault();
+          handleClick();
+        },
+        { passive: false },
+      );
+    </script>
+  </body>
+</html>
